@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍽️ 今天吃什么 & 🗓️ 每日备忘录</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #f97316;
+      --accent-soft: #fff7ed;
+      --fun: #6366f1;
+      --fun-soft: #eef2ff;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+
+      --urgent-bg: #fef2f2;
+      --urgent-border: #fca5a5;
+      --urgent-text: #b91c1c;
+      --urgent-badge: #fee2e2;
+
+      --soon-bg: #fff7ed;
+      --soon-border: #fdba74;
+      --soon-text: #c2410c;
+      --soon-badge: #ffedd5;
+
+      --normal-bg: #f0fdf4;
+      --normal-border: #86efac;
+      --normal-text: #15803d;
+      --normal-badge: #dcfce7;
+
+      --done-bg: #f8fafc;
+      --done-border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-shell {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* 顶部亲切提醒横幅 */
+    .reminder-banner {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%);
+      border: 1px solid #fdba74;
+      border-left: 6px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.12);
+    }
+
+    .reminder-banner.show {
+      display: flex;
+    }
+
+    .reminder-content {
+      flex: 1;
+    }
+
+    .reminder-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #9a3412;
+      margin: 0 0 4px;
+    }
+
+    .reminder-msg {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* 顶部双切换按钮 */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 11px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: #f3f4f6;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    /* 按钮与表单控件 */
+    .action-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: #f3f4f6;
+    }
+
+    .action-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .action-btn.primary:hover {
+      opacity: 0.92;
+    }
+
+    .action-btn.fun {
+      background: var(--fun);
+      border-color: var(--fun);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .action-btn.fun:hover {
+      opacity: 0.92;
+    }
+
+    .action-btn.small {
+      padding: 5px 9px;
+      font-size: 0.82rem;
+    }
+
+    input[type="date"],
+    input[type="time"],
+    input[type="text"],
+    select,
+    textarea {
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid rgba(249, 115, 22, 0.25);
+      border-color: var(--accent);
+    }
+
+    /* 视图1：今天吃什么 & 无聊随机事件双栏 */
+    .lottery-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 780px) {
+      .lottery-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lottery-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lottery-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lottery-card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .pool-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .chip-btn.fun-chip.active {
+      background: var(--fun);
+      border-color: var(--fun);
+      color: #fff;
+    }
+
+    .result-box {
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 14px;
+      padding: 16px;
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      transition: transform 0.15s ease;
+    }
+
+    .result-box.fun-box {
+      background: var(--fun-soft);
+      border-color: #c7d2fe;
+      color: #3730a3;
+    }
+
+    .result-box.rolling {
+      transform: scale(0.98);
+    }
+
+    .result-main {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .result-sub {
+      margin-top: 5px;
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .lottery-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .add-pool-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .add-pool-form input[type="text"] {
+      flex: 1;
+      min-width: 150px;
+      font-size: 0.88rem;
+      padding: 7px 10px;
+    }
+
+    .add-pool-form select {
+      font-size: 0.85rem;
+      padding: 7px 8px;
+    }
+
+    .pool-drawer {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .pool-drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pool-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .pool-tag.custom {
+      background: #fff7ed;
+      border-color: #fdba74;
+    }
+
+    .pool-tag.custom-fun {
+      background: #eef2ff;
+      border-color: #a5b4fc;
+    }
+
+    .tag-del {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .tag-del:hover {
+      color: var(--danger);
+    }
+
+    /* 备忘录区域样式 */
+    .date-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section {
+      margin-top: 20px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .todo-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .todo-form input[type="text"] {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .priority-select {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .legend-chip.urgent {
+      background: var(--urgent-badge);
+      color: var(--urgent-text);
+    }
+
+    .legend-chip.soon {
+      background: var(--soon-badge);
+      color: var(--soon-text);
+    }
+
+    .legend-chip.normal {
+      background: var(--normal-badge);
+      color: var(--normal-text);
+    }
+
+    .board-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .board-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-col {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fafafa;
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .col-count {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .todo-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      border-left-width: 5px;
+      background: #fff;
+      transition: transform 0.12s ease;
+    }
+
+    .todo-item:hover {
+      transform: translateY(-1px);
+    }
+
+    .todo-item.priority-urgent {
+      background: var(--urgent-bg);
+      border-color: var(--urgent-border);
+      border-left-color: #dc2626;
+    }
+
+    .todo-item.priority-soon {
+      background: var(--soon-bg);
+      border-color: var(--soon-border);
+      border-left-color: #ea580c;
+    }
+
+    .todo-item.priority-normal {
+      background: var(--normal-bg);
+      border-color: var(--normal-border);
+      border-left-color: #16a34a;
+    }
+
+    .todo-item.is-done {
+      background: var(--done-bg);
+      border-color: var(--done-border);
+      opacity: 0.9;
+    }
+
+    .todo-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .priority-tag {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .priority-urgent .priority-tag {
+      background: var(--urgent-badge);
+      color: var(--urgent-text);
+    }
+
+    .priority-soon .priority-tag {
+      background: var(--soon-badge);
+      color: var(--soon-text);
+    }
+
+    .priority-normal .priority-tag {
+      background: var(--normal-badge);
+      color: var(--normal-text);
+    }
+
+    .todo-text {
+      word-break: break-word;
+      font-size: 0.94rem;
+    }
+
+    .todo-text.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-select {
+      padding: 3px 6px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .delete-btn:hover {
+      color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .completed-box {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #f9fafb;
+    }
+
+    .encouragement-card {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #fff7ed 0%, #f0fdf4 100%);
+      border: 1px dashed #fdba74;
+      color: #1f2937;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    .alarm-box {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fafafa;
+    }
+
+    .alarm-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .alarm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .alarm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .alarm-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alarm-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .alarm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .alarm-row input[type="time"] {
+      padding: 5px 8px;
+      font-size: 0.88rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 100px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .status-bar {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .empty-tip {
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 14px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 到点亲切提醒横幅 -->
+    <div id="reminderBanner" class="reminder-banner" role="alert" aria-live="polite">
+      <div class="reminder-content">
+        <p id="reminderTitle" class="reminder-title">⏰ 贴心小提醒</p>
+        <p id="reminderMsg" class="reminder-msg"></p>
+      </div>
+      <button id="dismissReminderBtn" class="action-btn small" type="button">知道了 💛</button>
+    </div>
+
+    <!-- 两个切换按钮 -->
+    <nav class="tab-bar" aria-label="主界面切换">
+      <button id="tabFood" class="tab-btn active" type="button" data-target="view-food">
+        🍽️ 今天吃什么 & 🎲 无聊抽签
+      </button>
+      <button id="tabMemo" class="tab-btn" type="button" data-target="view-memo">
+        🗓️ 每日备忘录
+      </button>
+    </nav>
+
+    <!-- 视图 1：今天吃什么 + 无聊随机事件 -->
+    <section id="view-food" class="panel">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">🍽️ 今天吃什么 & 🎲 无聊随手抽</h1>
+          <span style="font-size: 0.83rem; color: var(--muted);">
+            治好选择困难症 & 拯救无聊时刻，支持自定义补充，抽中菜品可记入今日备忘录
+          </span>
+        </div>
+      </div>
+
+      <div class="lottery-grid">
+        <!-- 左卡：今天吃什么 -->
+        <div class="lottery-card">
+          <div class="lottery-card-header">
+            <h2 class="lottery-card-title">🍲 今天吃什么</h2>
+            <span id="foodPoolCount" class="pool-badge">共 0 道</span>
+          </div>
+
+          <div id="foodCategoryFilter" class="filter-row">
+            <button type="button" class="chip-btn active" data-cat="all">全部</button>
+            <button type="button" class="chip-btn" data-cat="家常盖饭">🍛 盖饭炒菜</button>
+            <button type="button" class="chip-btn" data-cat="面食粉类">🍜 面食粉类</button>
+            <button type="button" class="chip-btn" data-cat="火锅大餐">🥘 火锅大餐</button>
+            <button type="button" class="chip-btn" data-cat="轻食小吃">🥗 轻食小吃</button>
+          </div>
+
+          <div id="foodResultBox" class="result-box">
+            <div id="foodResultMain" class="result-main">🍜 番茄牛腩面</div>
+            <div id="foodResultSub" class="result-sub">分类：面食粉类</div>
+          </div>
+
+          <div class="lottery-actions">
+            <button id="pickFoodBtn" class="action-btn primary" type="button">🎲 帮我挑一顿</button>
+            <button id="sendFoodToMemoBtn" class="action-btn" type="button">📌 记入今日备忘录</button>
+            <button id="toggleFoodDrawerBtn" class="action-btn small" type="button">📋 管理菜谱</button>
+          </div>
+
+          <!-- 手动添加新菜谱 -->
+          <form id="addFoodForm" class="add-pool-form">
+            <input id="newFoodInput" type="text" placeholder="✍️ 输入新菜名，如：螺蛳粉..." required />
+            <select id="newFoodCat" aria-label="菜谱分类">
+              <option value="家常盖饭">🍛 盖饭炒菜</option>
+              <option value="面食粉类">🍜 面食粉类</option>
+              <option value="火锅大餐">🥘 火锅大餐</option>
+              <option value="轻食小吃">🥗 轻食小吃</option>
+            </select>
+            <button class="action-btn primary small" type="submit">➕ 加菜</button>
+          </form>
+
+          <!-- 可折叠菜谱库管理 -->
+          <div id="foodDrawer" class="pool-drawer" style="display: none;">
+            <div class="pool-drawer-top">
+              <span>点击 × 可删除菜谱（橙框为手动添加）</span>
+              <button id="resetFoodBtn" class="action-btn small" type="button">🔄 恢复默认</button>
+            </div>
+            <div id="foodTagCloud" class="tag-cloud"></div>
+          </div>
+        </div>
+
+        <!-- 右卡：无聊随机事件 -->
+        <div class="lottery-card">
+          <div class="lottery-card-header">
+            <h2 class="lottery-card-title">🎲 无聊随机小事件</h2>
+            <span id="eventPoolCount" class="pool-badge">共 0 件</span>
+          </div>
+
+          <div id="eventCategoryFilter" class="filter-row">
+            <button type="button" class="chip-btn fun-chip active" data-cat="all">全部</button>
+            <button type="button" class="chip-btn fun-chip" data-cat="放松充电">🎧 放松充电</button>
+            <button type="button" class="chip-btn fun-chip" data-cat="动一动">🏃 动一动</button>
+            <button type="button" class="chip-btn fun-chip" data-cat="整理焕新">🧹 整理焕新</button>
+            <button type="button" class="chip-btn fun-chip" data-cat="趣味探索">✨ 趣味探索</button>
+          </div>
+
+          <div id="eventResultBox" class="result-box fun-box">
+            <div id="eventResultMain" class="result-main">🎧 戴上耳机完整听一张没听过的专辑</div>
+            <div id="eventResultSub" class="result-sub">分类：放松充电</div>
+          </div>
+
+          <div class="lottery-actions">
+            <button id="pickEventBtn" class="action-btn fun" type="button">🎰 抽一件来做</button>
+            <button id="toggleEventDrawerBtn" class="action-btn small" type="button">📋 管理事件</button>
+          </div>
+
+          <!-- 手动添加新事件 -->
+          <form id="addEventForm" class="add-pool-form">
+            <input id="newEventInput" type="text" placeholder="✍️ 输入无聊可做的事，如：拼一盒乐高..." required />
+            <select id="newEventCat" aria-label="事件分类">
+              <option value="放松充电">🎧 放松充电</option>
+              <option value="动一动">🏃 动一动</option>
+              <option value="整理焕新">🧹 整理焕新</option>
+              <option value="趣味探索">✨ 趣味探索</option>
+            </select>
+            <button class="action-btn fun small" type="submit">➕ 添加</button>
+          </form>
+
+          <!-- 可折叠事件库管理 -->
+          <div id="eventDrawer" class="pool-drawer" style="display: none;">
+            <div class="pool-drawer-top">
+              <span>点击 × 可删除事件（紫框为手动添加）</span>
+              <button id="resetEventBtn" class="action-btn small" type="button">🔄 恢复默认</button>
+            </div>
+            <div id="eventTagCloud" class="tag-cloud"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 2：每日备忘录 -->
+    <section id="view-memo" class="panel" style="display: none;">
+      <div class="panel-header">
+        <h2 class="panel-title">🗓️ 每日备忘录</h2>
+        <div class="date-controls">
+          <button id="prevDayBtn" class="action-btn" type="button">⬅️ 前一天</button>
+          <input id="datePicker" type="date" />
+          <button id="nextDayBtn" class="action-btn" type="button">后一天 ➡️</button>
+          <button id="todayBtn" class="action-btn" type="button">📍 今天</button>
+        </div>
+      </div>
+
+      <!-- 添加待办 -->
+      <div class="section">
+        <label class="section-label" for="todoInput">
+          <span>✅ 新增待办事项</span>
+        </label>
+        <form class="todo-form" id="todoForm">
+          <input id="todoInput" type="text" placeholder="✍️ 输入要做的事，例如：买菜、交报告、取快递..." required />
+          <select id="prioritySelect" class="priority-select" aria-label="缓急程度">
+            <option value="urgent">🔴 紧急重要</option>
+            <option value="soon">🟠 较急优先</option>
+            <option value="normal" selected>🟢 不急日常</option>
+          </select>
+          <button class="action-btn primary" type="submit">➕ 添加</button>
+        </form>
+
+        <div class="legend-bar">
+          <span class="legend-chip urgent">🔴 紧急重要（红标·左栏）</span>
+          <span class="legend-chip soon">🟠 较急优先（橙标·左栏）</span>
+          <span class="legend-chip normal">🟢 不急日常（绿标·右栏）</span>
+        </div>
+
+        <!-- 进行中：左右分栏 -->
+        <div class="board-columns">
+          <div class="board-col">
+            <div class="col-header">
+              <h3 class="col-title">🔥 紧急 / 较急事项</h3>
+              <span id="urgentColCount" class="col-count">0 项</span>
+            </div>
+            <ul class="todo-list" id="urgentTodoList"></ul>
+          </div>
+
+          <div class="board-col">
+            <div class="col-header">
+              <h3 class="col-title">🌿 不急 / 日常安排</h3>
+              <span id="normalColCount" class="col-count">0 项</span>
+            </div>
+            <ul class="todo-list" id="normalTodoList"></ul>
+          </div>
+        </div>
+
+        <!-- 已完成栏目 + 下方激励话语 -->
+        <div class="completed-box">
+          <div class="col-header">
+            <h3 class="col-title">🎉 已完成事项</h3>
+            <span id="doneColCount" class="col-count">0 项</span>
+          </div>
+          <ul class="todo-list" id="doneTodoList"></ul>
+          <div id="encouragementBox" class="encouragement-card">
+            🌱 每一小步都在靠近更轻松的自己！先挑一件顺手的事打个勾吧～
+          </div>
+        </div>
+      </div>
+
+      <!-- 每日定时通知设置 -->
+      <div class="alarm-box">
+        <div class="alarm-header">
+          <div>
+            <h3 class="col-title" style="margin: 0 0 3px;">⏰ 每日定时贴心提醒</h3>
+            <span style="font-size: 0.82rem; color: var(--muted);">
+              到点亲切提醒你完成当天对应缓急任务（保持网页打开效果最佳，也可开启系统通知）
+            </span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="requestPermBtn" class="action-btn small" type="button">🔔 开启系统通知</button>
+            <button id="testUrgentAlarmBtn" class="action-btn small" type="button">💌 模拟紧急提醒</button>
+          </div>
+        </div>
+
+        <div class="alarm-grid">
+          <div class="alarm-card">
+            <div class="alarm-top">
+              <span>🔴 紧急事项提醒</span>
+              <label style="font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+                <input id="alarmUrgentEnabled" type="checkbox" /> 启用
+              </label>
+            </div>
+            <div class="alarm-row">
+              <span>每日时间</span>
+              <input id="alarmUrgentTime" type="time" value="09:30" />
+            </div>
+          </div>
+
+          <div class="alarm-card">
+            <div class="alarm-top">
+              <span>🟠 较急事项提醒</span>
+              <label style="font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+                <input id="alarmSoonEnabled" type="checkbox" /> 启用
+              </label>
+            </div>
+            <div class="alarm-row">
+              <span>每日时间</span>
+              <input id="alarmSoonTime" type="time" value="14:30" />
+            </div>
+          </div>
+
+          <div class="alarm-card">
+            <div class="alarm-top">
+              <span>🟢 不急事项提醒</span>
+              <label style="font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+                <input id="alarmNormalEnabled" type="checkbox" /> 启用
+              </label>
+            </div>
+            <div class="alarm-row">
+              <span>每日时间</span>
+              <input id="alarmNormalTime" type="time" value="19:30" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 当日随笔 -->
+      <div class="section">
+        <label class="section-label" for="noteArea">
+          <span>📝 当日随笔 / 备注</span>
+        </label>
+        <textarea id="noteArea" placeholder="💡 写下今天的饮食想法、灵感或补充说明..."></textarea>
+        <div class="status-bar">
+          <span id="statsText">📊 总完成：0 / 0</span>
+          <span id="saveStatus">💾 已自动保存</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==================== 1. 双视图切换 ====================
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const panels = {
+      "view-food": document.getElementById("view-food"),
+      "view-memo": document.getElementById("view-memo")
+    };
+
+    function switchTab(targetId) {
+      tabButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.target === targetId);
+      });
+      Object.entries(panels).forEach(([id, el]) => {
+        el.style.display = id === targetId ? "" : "none";
+      });
+    }
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.target));
+    });
+
+    // ==================== 2. 今天吃什么 & 无聊随机事件库 ====================
+    const FOOD_POOL_KEY = "custom_food_pool_v1";
+    const EVENT_POOL_KEY = "custom_event_pool_v1";
+
+    const DEFAULT_FOODS = [
+      // 家常盖饭 (18)
+      { name: "🍛 咖喱鸡排饭", cat: "家常盖饭" },
+      { name: "🍗 照烧鸡腿饭", cat: "家常盖饭" },
+      { name: "🥩 黑椒牛柳饭", cat: "家常盖饭" },
+      { name: "🍳 番茄炒蛋盖饭", cat: "家常盖饭" },
+      { name: "🌶️ 青椒肉丝盖饭", cat: "家常盖饭" },
+      { name: "🥘 鱼香肉丝盖饭", cat: "家常盖饭" },
+      { name: "🍖 红烧肉焖饭", cat: "家常盖饭" },
+      { name: "🍚 广式腊味煲仔饭", cat: "家常盖饭" },
+      { name: "🍱 日式肥牛丼", cat: "家常盖饭" },
+      { name: "🐷 卤肉饭配卤蛋", cat: "家常盖饭" },
+      { name: "🍄 香菇滑鸡饭", cat: "家常盖饭" },
+      { name: "🌶️ 辣子鸡丁盖饭", cat: "家常盖饭" },
+      { name: "🥚 滑蛋虾仁饭", cat: "家常盖饭" },
+      { name: "🍲 黄焖鸡米饭", cat: "家常盖饭" },
+      { name: "🥘 麻婆豆腐盖饭", cat: "家常盖饭" },
+      { name: "🍛 韩式石锅拌饭", cat: "家常盖饭" },
+      { name: "🦆 烧鸭叉烧双拼饭", cat: "家常盖饭" },
+      { name: "🍚 扬州炒饭", cat: "家常盖饭" },
+
+      // 面食粉类 (18)
+      { name: "🍜 番茄牛腩面", cat: "面食粉类" },
+      { name: "🍝 意式肉酱面", cat: "面食粉类" },
+      { name: "🍜 兰州牛肉拉面", cat: "面食粉类" },
+      { name: "🌶️ 重庆豌杂小面", cat: "面食粉类" },
+      { name: "🥘 干炒牛河", cat: "面食粉类" },
+      { name: "🍲 云南过桥米线", cat: "面食粉类" },
+      { name: "🍜 老北京炸酱面", cat: "面食粉类" },
+      { name: "🥟 鲜肉大馄饨", cat: "面食粉类" },
+      { name: "🥟 韭菜鸡蛋水饺", cat: "面食粉类" },
+      { name: "🍜 日式豚骨拉面", cat: "面食粉类" },
+      { name: "🌶️ 酸辣粉", cat: "面食粉类" },
+      { name: "🍜 葱油拌面", cat: "面食粉类" },
+      { name: "🍲 螺蛳粉", cat: "面食粉类" },
+      { name: "🍜 刀削面", cat: "面食粉类" },
+      { name: "🍝 黑椒培根奶油意面", cat: "面食粉类" },
+      { name: "🍜 沙茶海鲜面", cat: "面食粉类" },
+      { name: "🥟 生煎包配牛肉粉丝汤", cat: "面食粉类" },
+      { name: "🍜 武汉热干面", cat: "面食粉类" },
+
+      // 火锅大餐 (13)
+      { name: "🍲 麻辣烫 / 麻辣拌", cat: "火锅大餐" },
+      { name: "🔥 川味九宫格火锅", cat: "火锅大餐" },
+      { name: "🥩 潮汕牛肉火锅", cat: "火锅大餐" },
+      { name: "🐟 酸菜鱼", cat: "火锅大餐" },
+      { name: "🦐 麻辣香锅", cat: "火锅大餐" },
+      { name: "🍖 韩式烤五花肉", cat: "火锅大餐" },
+      { name: "🐔 椰子鸡火锅", cat: "火锅大餐" },
+      { name: "🍢 东北烧烤串局", cat: "火锅大餐" },
+      { name: "🐟 烤鱼（蒜香/麻辣）", cat: "火锅大餐" },
+      { name: "🍲 寿喜烧锅", cat: "火锅大餐" },
+      { name: "🦀 香辣蟹 / 干锅虾", cat: "火锅大餐" },
+      { name: "🐑 铜锅涮羊肉", cat: "火锅大餐" },
+      { name: "🥘 猪肚鸡煲", cat: "火锅大餐" },
+
+      // 轻食小吃 (13)
+      { name: "🥗 鸡胸肉牛油果沙拉", cat: "轻食小吃" },
+      { name: "🌯 墨西哥鸡肉卷", cat: "轻食小吃" },
+      { name: "🥪 金枪鱼全麦三明治", cat: "轻食小吃" },
+      { name: "🍔 经典双层芝士牛肉堡", cat: "轻食小吃" },
+      { name: "🍕 意式香肠薄底披萨", cat: "轻食小吃" },
+      { name: "🍣 三文鱼寿司拼盘", cat: "轻食小吃" },
+      { name: "🥙 肉夹馍配凉皮", cat: "轻食小吃" },
+      { name: "🥞 煎饼果子加蛋加肠", cat: "轻食小吃" },
+      { name: "🥣 皮蛋瘦肉粥配油条", cat: "轻食小吃" },
+      { name: "🍢 关东煮拼盘", cat: "轻食小吃" },
+      { name: "🌮 塔可玉米饼", cat: "轻食小吃" },
+      { name: "🍠 烤红薯配热豆浆", cat: "轻食小吃" },
+      { name: "🧇 华夫饼配酸奶水果碗", cat: "轻食小吃" }
+    ];
+
+    const DEFAULT_EVENTS = [
+      // 放松充电 (14)
+      { name: "🎧 戴上耳机完整听一张没听过的专辑", cat: "放松充电" },
+      { name: "🍵 泡一杯热茶或手冲咖啡，发呆 10 分钟", cat: "放松充电" },
+      { name: "🎬 重温一部最喜欢的老电影片段", cat: "放松充电" },
+      { name: "🛁 舒舒服服洗个热水澡或泡个脚", cat: "放松充电" },
+      { name: "📖 随手翻开一本书读 15 页", cat: "放松充电" },
+      { name: "🌅 去窗边或阳台看 5 分钟天空与云朵", cat: "放松充电" },
+      { name: "🕯️ 点上香薰或关掉主灯听雨声白噪音", cat: "放松充电" },
+      { name: "😴 闭眼小憩 20 分钟充电", cat: "放松充电" },
+      { name: "🎙️ 听一期有趣的人物访谈或知识播客", cat: "放松充电" },
+      { name: "🍫 慢慢品尝一小块黑巧克力或小零食", cat: "放松充电" },
+      { name: "📝 给未来的自己写三句话小纸条", cat: "放松充电" },
+      { name: "🖼️ 欣赏一组世界名画或摄影作品集", cat: "放松充电" },
+      { name: "🐱 云吸猫/看 10 分钟治愈动物短视频", cat: "放松充电" },
+      { name: "💆 做一套肩颈与眼部放松操", cat: "放松充电" },
+
+      // 动一动 (12)
+      { name: "🚶 出门散步 20 分钟，不看手机看街景", cat: "动一动" },
+      { name: "🧘 跟着视频做 15 分钟全身拉伸", cat: "动一动" },
+      { name: "🏋️ 做 20 个深蹲 + 1 分钟平板支撑", cat: "动一动" },
+      { name: "🚲 骑共享单车去附近没去过的小街逛逛", cat: "动一动" },
+      { name: "💃 放一首超嗨的歌在房间里随性跳舞", cat: "动一动" },
+      { name: "🤸 靠墙站立 10 分钟矫正体态", cat: "动一动" },
+      { name: "🧗 去楼下爬 5 层楼梯活动心肺", cat: "动一动" },
+      { name: "🏓 对墙颠球或玩一会体感小游戏", cat: "动一动" },
+      { name: "🌳 去最近的公园找一棵大树深呼吸", cat: "动一动" },
+      { name: "🥤 起身喝一大杯温水并活动手腕脚踝", cat: "动一动" },
+      { name: "🎯 用废纸团练习投篮进垃圾桶 10 次", cat: "动一动" },
+      { name: "🏃 原地高抬腿 3 组，每组 30 秒", cat: "动一动" },
+
+      // 整理焕新 (13)
+      { name: "🖥️ 清理电脑桌面文件和浏览器多余标签页", cat: "整理焕新" },
+      { name: "📱 删除手机相册里 20 张重复或模糊截图", cat: "整理焕新" },
+      { name: "🗂️ 把书桌/床头柜表面擦拭并归位", cat: "整理焕新" },
+      { name: "👕 整理衣柜里常穿的 5 件衣服叠整齐", cat: "整理焕新" },
+      { name: "🎒 清空背包/口袋里的旧小票和杂物", cat: "整理焕新" },
+      { name: "🪴 给家里的绿植浇水、擦擦叶子", cat: "整理焕新" },
+      { name: "🔌 把缠在一起的充电线理顺收好", cat: "整理焕新" },
+      { name: "🧊 检查冰箱里有没有快过期的食物", cat: "整理焕新" },
+      { name: "👟 擦干净一双常穿的鞋子", cat: "整理焕新" },
+      { name: "📧 清理邮箱和微信里未读的无用通知", cat: "整理焕新" },
+      { name: "🛏️ 把枕头拍松、床单铺平整", cat: "整理焕新" },
+      { name: "💄 整理洗漱台或抽屉里的瓶瓶罐罐", cat: "整理焕新" },
+      { name: "🖼️ 给手机或电脑换一张全新的壁纸", cat: "整理焕新" },
+
+      // 趣味探索 (13)
+      { name: "📸 在家里或窗外拍 3 张有光影感的照片", cat: "趣味探索" },
+      { name: "🎨 用纸笔随手画一只小动物或简笔画", cat: "趣味探索" },
+      { name: "🌍 打开地图随机放大一个陌生国家看街景", cat: "趣味探索" },
+      { name: "🍳 学一道没做过的快手小吃或特调饮料", cat: "趣味探索" },
+      { name: "🧩 玩一局数独、扫雷或经典俄罗斯方块", cat: "趣味探索" },
+      { name: "💬 给好久没联系的朋友发一句问候", cat: "趣味探索" },
+      { name: "🗣️ 学一句新外语的日常问候语并大声念出来", cat: "趣味探索" },
+      { name: "🎲 翻看一年前的今天拍的照片回忆当时", cat: "趣味探索" },
+      { name: "✍️ 写一首三行小诗或脑洞微小说", cat: "趣味探索" },
+      { name: "🛒 去楼下便利店挑一款从未买过的新品饮料", cat: "趣味探索" },
+      { name: "🧠 查一个平时好奇但没深究的冷知识", cat: "趣味探索" },
+      { name: "✈️ 规划一次周末半日微旅行路线", cat: "趣味探索" },
+      { name: "🎶 尝试用哼唱或敲桌面编一段节奏", cat: "趣味探索" }
+    ];
+
+    function loadPool(storageKey, defaults) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch {
+        // ignore
+      }
+      return defaults.map((item) => ({ ...item, custom: false }));
+    }
+
+    function savePool(storageKey, list) {
+      localStorage.setItem(storageKey, JSON.stringify(list));
+    }
+
+    let foodPool = loadPool(FOOD_POOL_KEY, DEFAULT_FOODS);
+    let eventPool = loadPool(EVENT_POOL_KEY, DEFAULT_EVENTS);
+    let currentFoodCat = "all";
+    let currentEventCat = "all";
+    let currentSelectedFood = foodPool[0] || { name: "🍜 番茄牛腩面", cat: "面食粉类" };
+
+    const foodPoolCount = document.getElementById("foodPoolCount");
+    const foodResultBox = document.getElementById("foodResultBox");
+    const foodResultMain = document.getElementById("foodResultMain");
+    const foodResultSub = document.getElementById("foodResultSub");
+    const foodTagCloud = document.getElementById("foodTagCloud");
+    const foodDrawer = document.getElementById("foodDrawer");
+
+    const eventPoolCount = document.getElementById("eventPoolCount");
+    const eventResultBox = document.getElementById("eventResultBox");
+    const eventResultMain = document.getElementById("eventResultMain");
+    const eventResultSub = document.getElementById("eventResultSub");
+    const eventTagCloud = document.getElementById("eventTagCloud");
+    const eventDrawer = document.getElementById("eventDrawer");
+
+    function getFilteredFood() {
+      return currentFoodCat === "all"
+        ? foodPool
+        : foodPool.filter((item) => item.cat === currentFoodCat);
+    }
+
+    function getFilteredEvents() {
+      return currentEventCat === "all"
+        ? eventPool
+        : eventPool.filter((item) => item.cat === currentEventCat);
+    }
+
+    function renderLotteryPools() {
+      const filteredFoods = getFilteredFood();
+      foodPoolCount.textContent =
+        currentFoodCat === "all"
+          ? `共 ${foodPool.length} 道`
+          : `当前 ${filteredFoods.length} / ${foodPool.length} 道`;
+
+      foodTagCloud.innerHTML = "";
+      foodPool.forEach((item, idx) => {
+        const tag = document.createElement("span");
+        tag.className = "pool-tag" + (item.custom ? " custom" : "");
+        tag.textContent = `${item.name} (${item.cat})`;
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "tag-del";
+        del.textContent = "×";
+        del.title = "删除该菜谱";
+        del.addEventListener("click", () => {
+          if (foodPool.length <= 1) {
+            alert("至少保留一道菜谱哦～");
+            return;
+          }
+          foodPool.splice(idx, 1);
+          savePool(FOOD_POOL_KEY, foodPool);
+          renderLotteryPools();
+        });
+
+        tag.appendChild(del);
+        foodTagCloud.appendChild(tag);
+      });
+
+      const filteredEvents = getFilteredEvents();
+      eventPoolCount.textContent =
+        currentEventCat === "all"
+          ? `共 ${eventPool.length} 件`
+          : `当前 ${filteredEvents.length} / ${eventPool.length} 件`;
+
+      eventTagCloud.innerHTML = "";
+      eventPool.forEach((item, idx) => {
+        const tag = document.createElement("span");
+        tag.className = "pool-tag" + (item.custom ? " custom-fun" : "");
+        tag.textContent = `${item.name} (${item.cat})`;
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "tag-del";
+        del.textContent = "×";
+        del.title = "删除该事件";
+        del.addEventListener("click", () => {
+          if (eventPool.length <= 1) {
+            alert("至少保留一件随机事件哦～");
+            return;
+          }
+          eventPool.splice(idx, 1);
+          savePool(EVENT_POOL_KEY, eventPool);
+          renderLotteryPools();
+        });
+
+        tag.appendChild(del);
+        eventTagCloud.appendChild(tag);
+      });
+    }
+
+    function rollSelection(pool, boxEl, mainEl, subEl, onPicked) {
+      if (!pool.length) {
+        mainEl.textContent = "当前分类暂无项目，请先添加或切换全部分类";
+        subEl.textContent = "";
+        return;
+      }
+      boxEl.classList.add("rolling");
+      let ticks = 0;
+      const timer = setInterval(() => {
+        const randomItem = pool[Math.floor(Math.random() * pool.length)];
+        mainEl.textContent = randomItem.name;
+        subEl.textContent = `分类：${randomItem.cat}`;
+        ticks++;
+        if (ticks >= 7) {
+          clearInterval(timer);
+          boxEl.classList.remove("rolling");
+          if (typeof onPicked === "function") {
+            onPicked(randomItem);
+          }
+        }
+      }, 45);
+    }
+
+    // 菜谱分类筛选
+    document.querySelectorAll("#foodCategoryFilter .chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document
+          .querySelectorAll("#foodCategoryFilter .chip-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFoodCat = btn.dataset.cat;
+        renderLotteryPools();
+      });
+    });
+
+    // 事件分类筛选
+    document.querySelectorAll("#eventCategoryFilter .chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document
+          .querySelectorAll("#eventCategoryFilter .chip-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentEventCat = btn.dataset.cat;
+        renderLotteryPools();
+      });
+    });
+
+    // 抽菜谱
+    document.getElementById("pickFoodBtn").addEventListener("click", () => {
+      rollSelection(
+        getFilteredFood(),
+        foodResultBox,
+        foodResultMain,
+        foodResultSub,
+        (picked) => {
+          currentSelectedFood = picked;
+        }
+      );
+    });
+
+    // 抽无聊事件（纯随手抽，不写入备忘录）
+    document.getElementById("pickEventBtn").addEventListener("click", () => {
+      rollSelection(
+        getFilteredEvents(),
+        eventResultBox,
+        eventResultMain,
+        eventResultSub
+      );
+    });
+
+    // 手动添加菜谱
+    document.getElementById("addFoodForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("newFoodInput");
+      const catSelect = document.getElementById("newFoodCat");
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const label = /^[\p{Extended_Pictographic}]/u.test(raw) ? raw : `🍴 ${raw}`;
+      const newItem = { name: label, cat: catSelect.value, custom: true };
+      foodPool.unshift(newItem);
+      savePool(FOOD_POOL_KEY, foodPool);
+
+      currentSelectedFood = newItem;
+      foodResultMain.textContent = newItem.name;
+      foodResultSub.textContent = `分类：${newItem.cat}（已加入菜谱库）`;
+      input.value = "";
+      renderLotteryPools();
+    });
+
+    // 手动添加无聊事件
+    document.getElementById("addEventForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("newEventInput");
+      const catSelect = document.getElementById("newEventCat");
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const label = /^[\p{Extended_Pictographic}]/u.test(raw) ? raw : `🎯 ${raw}`;
+      const newItem = { name: label, cat: catSelect.value, custom: true };
+      eventPool.unshift(newItem);
+      savePool(EVENT_POOL_KEY, eventPool);
+
+      eventResultMain.textContent = newItem.name;
+      eventResultSub.textContent = `分类：${newItem.cat}（已加入事件库）`;
+      input.value = "";
+      renderLotteryPools();
+    });
+
+    // 展开/收起管理抽屉与恢复默认
+    document.getElementById("toggleFoodDrawerBtn").addEventListener("click", () => {
+      foodDrawer.style.display = foodDrawer.style.display === "none" ? "" : "none";
+    });
+
+    document.getElementById("toggleEventDrawerBtn").addEventListener("click", () => {
+      eventDrawer.style.display = eventDrawer.style.display === "none" ? "" : "none";
+    });
+
+    document.getElementById("resetFoodBtn").addEventListener("click", () => {
+      foodPool = DEFAULT_FOODS.map((item) => ({ ...item, custom: false }));
+      savePool(FOOD_POOL_KEY, foodPool);
+      renderLotteryPools();
+    });
+
+    document.getElementById("resetEventBtn").addEventListener("click", () => {
+      eventPool = DEFAULT_EVENTS.map((item) => ({ ...item, custom: false }));
+      savePool(EVENT_POOL_KEY, eventPool);
+      renderLotteryPools();
+    });
+
+    // ==================== 3. 每日备忘录与定时提醒逻辑 ====================
+    const STORAGE_KEY = "daily_memo_v3";
+    const ALARM_STORAGE_KEY = "daily_memo_alarms_v1";
+
+    const PRIORITY_META = {
+      urgent: {
+        label: "🔴 紧急",
+        name: "紧急事项",
+        group: "urgent",
+        warmTip: "亲爱的你，今天还有【紧急事项】等着处理哦！不用慌，我们先拿下最关键的一件，完成后会特别有成就感～ ❤️"
+      },
+      soon: {
+        label: "🟠 较急",
+        name: "较急事项",
+        group: "urgent",
+        warmTip: "嗨～温馨提醒你一下，今天的【较急事项】也建议趁着状态不错推进一下啦，早做完早安心！ 🧡"
+      },
+      normal: {
+        label: "🟢 不急",
+        name: "不急事项",
+        group: "normal",
+        warmTip: "你好呀～如果还有【不急事项】，按自己的节奏慢慢完成就好，记得也留出休息和好好吃饭的时间哦！ 💚"
+      }
+    };
+
+    const ENCOURAGEMENTS = [
+      "🌱 每一小步都在靠近更轻松的自己！挑一件眼前的任务打个勾，就是很好的开始～",
+      "✨ 太棒啦！已经完成了一些任务，你比刚才更往前走了一大截，继续保持这个舒服的节奏！",
+      "🌟 做得真好！看着勾选变多是不是很有动力？剩下的也一步步稳稳拿下吧！",
+      "🏆 哇！今天的任务几乎都被你搞定啦！记得奖励自己一顿喜欢的美食和一点放松时间～"
+    ];
+
+    const datePicker = document.getElementById("datePicker");
+    const prevDayBtn = document.getElementById("prevDayBtn");
+    const nextDayBtn = document.getElementById("nextDayBtn");
+    const todayBtn = document.getElementById("todayBtn");
+    const todoForm = document.getElementById("todoForm");
+    const todoInput = document.getElementById("todoInput");
+    const prioritySelect = document.getElementById("prioritySelect");
+
+    const urgentTodoList = document.getElementById("urgentTodoList");
+    const normalTodoList = document.getElementById("normalTodoList");
+    const doneTodoList = document.getElementById("doneTodoList");
+    const urgentColCount = document.getElementById("urgentColCount");
+    const normalColCount = document.getElementById("normalColCount");
+    const doneColCount = document.getElementById("doneColCount");
+    const encouragementBox = document.getElementById("encouragementBox");
+
+    const noteArea = document.getElementById("noteArea");
+    const statsText = document.getElementById("statsText");
+    const saveStatus = document.getElementById("saveStatus");
+
+    const reminderBanner = document.getElementById("reminderBanner");
+    const reminderTitle = document.getElementById("reminderTitle");
+    const reminderMsg = document.getElementById("reminderMsg");
+    const dismissReminderBtn = document.getElementById("dismissReminderBtn");
+    const requestPermBtn = document.getElementById("requestPermBtn");
+    const testUrgentAlarmBtn = document.getElementById("testUrgentAlarmBtn");
+
+    const alarmControls = {
+      urgent: {
+        enabledEl: document.getElementById("alarmUrgentEnabled"),
+        timeEl: document.getElementById("alarmUrgentTime")
+      },
+      soon: {
+        enabledEl: document.getElementById("alarmSoonEnabled"),
+        timeEl: document.getElementById("alarmSoonTime")
+      },
+      normal: {
+        enabledEl: document.getElementById("alarmNormalEnabled"),
+        timeEl: document.getElementById("alarmNormalTime")
+      }
+    };
+
+    function formatDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatCurrentHM(dateObj = new Date()) {
+      const hh = String(dateObj.getHours()).padStart(2, "0");
+      const mm = String(dateObj.getMinutes()).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function shiftDate(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return formatDate(dt);
+    }
+
+    function loadAllData() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveAllData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      saveStatus.textContent = "💾 已自动保存";
+    }
+
+    function normalizePriority(p) {
+      return PRIORITY_META[p] ? p : "normal";
+    }
+
+    function getDayRecord(dateStr) {
+      const all = loadAllData();
+      if (!all[dateStr]) {
+        all[dateStr] = { todos: [], note: "" };
+      }
+      return all[dateStr];
+    }
+
+    function updateDayRecord(dateStr, updater) {
+      const all = loadAllData();
+      const current = all[dateStr] || { todos: [], note: "" };
+      all[dateStr] = updater(current);
+      saveAllData(all);
+    }
+
+    function addTodoToToday(text, priority = "normal") {
+      const todayStr = formatDate(new Date());
+      const newTodo = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+        text,
+        priority: normalizePriority(priority),
+        done: false
+      };
+      updateDayRecord(todayStr, (day) => ({
+        ...day,
+        todos: [...day.todos, newTodo]
+      }));
+      datePicker.value = todayStr;
+      renderMemo();
+    }
+
+    // 抽中菜品一键记入今日备忘录
+    document.getElementById("sendFoodToMemoBtn").addEventListener("click", () => {
+      addTodoToToday(`吃饭打卡：${currentSelectedFood.name}`, "soon");
+      switchTab("view-memo");
+    });
+
+    function loadAlarms() {
+      const defaults = {
+        urgent: { enabled: true, time: "09:30", lastTriggeredDate: "" },
+        soon:   { enabled: true, time: "14:30", lastTriggeredDate: "" },
+        normal: { enabled: false, time: "19:30", lastTriggeredDate: "" }
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(ALARM_STORAGE_KEY)) || {};
+        return {
+          urgent: { ...defaults.urgent, ...(saved.urgent || {}) },
+          soon:   { ...defaults.soon, ...(saved.soon || {}) },
+          normal: { ...defaults.normal, ...(saved.normal || {}) }
+        };
+      } catch {
+        return defaults;
+      }
+    }
+
+    function saveAlarms(alarms) {
+      localStorage.setItem(ALARM_STORAGE_KEY, JSON.stringify(alarms));
+    }
+
+    function syncAlarmInputsFromStorage() {
+      const alarms = loadAlarms();
+      ["urgent", "soon", "normal"].forEach((key) => {
+        alarmControls[key].enabledEl.checked = Boolean(alarms[key].enabled);
+        alarmControls[key].timeEl.value = alarms[key].time || "09:00";
+      });
+    }
+
+    function updateEncouragementText(doneCount, totalCount) {
+      if (totalCount === 0) {
+        encouragementBox.textContent =
+          "🌱 今天还没有添加待办哦！写下想完成的小事，哪怕只完成一件，也是给自己的温柔推进～";
+      } else if (doneCount === 0) {
+        encouragementBox.textContent = ENCOURAGEMENTS[0];
+      } else if (doneCount < totalCount) {
+        encouragementBox.textContent =
+          `${ENCOURAGEMENTS[1]}（已完成 ${doneCount} 项，还剩 ${totalCount - doneCount} 项）`;
+      } else {
+        encouragementBox.textContent = ENCOURAGEMENTS[3];
+      }
+    }
+
+    function createTodoElement(dateStr, item) {
+      const pKey = normalizePriority(item.priority);
+      const pInfo = PRIORITY_META[pKey];
+      const isDone = Boolean(item.done);
+
+      const li = document.createElement("li");
+      li.className = `todo-item priority-${pKey}` + (isDone ? " is-done" : "");
+
+      const left = document.createElement("div");
+      left.className = "todo-left";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = isDone;
+      checkbox.title = isDone ? "取消完成，退回待办栏" : "标记为已完成";
+      checkbox.addEventListener("change", () => {
+        updateDayRecord(dateStr, (day) => ({
+          ...day,
+          todos: day.todos.map((t) =>
+            t.id === item.id ? { ...t, done: checkbox.checked } : t
+          )
+        }));
+        renderMemo();
+      });
+
+      const tag = document.createElement("span");
+      tag.className = "priority-tag";
+      tag.textContent = pInfo.label;
+
+      const span = document.createElement("span");
+      span.className = "todo-text" + (isDone ? " done" : "");
+      span.textContent = item.text;
+
+      left.append(checkbox, tag, span);
+
+      const actions = document.createElement("div");
+      actions.className = "item-actions";
+
+      const levelChanger = document.createElement("select");
+      levelChanger.className = "mini-select";
+      levelChanger.title = "调整缓急程度";
+      [
+        ["urgent", "🔴 紧急"],
+        ["soon", "🟠 较急"],
+        ["normal", "🟢 不急"]
+      ].forEach(([val, text]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = text;
+        if (val === pKey) opt.selected = true;
+        levelChanger.appendChild(opt);
+      });
+
+      levelChanger.addEventListener("change", () => {
+        updateDayRecord(dateStr, (day) => ({
+          ...day,
+          todos: day.todos.map((t) =>
+            t.id === item.id ? { ...t, priority: levelChanger.value } : t
+          )
+        }));
+        renderMemo();
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "delete-btn";
+      delBtn.textContent = "🗑️";
+      delBtn.title = "删除";
+      delBtn.addEventListener("click", () => {
+        updateDayRecord(dateStr, (day) => ({
+          ...day,
+          todos: day.todos.filter((t) => t.id !== item.id)
+        }));
+        renderMemo();
+      });
+
+      actions.append(levelChanger, delBtn);
+      li.append(left, actions);
+      return li;
+    }
+
+    function renderMemo() {
+      const dateStr = datePicker.value;
+      const record = getDayRecord(dateStr);
+
+      noteArea.value = record.note || "";
+      urgentTodoList.innerHTML = "";
+      normalTodoList.innerHTML = "";
+      doneTodoList.innerHTML = "";
+
+      const activeTodos = record.todos.filter((t) => !t.done);
+      const doneTodos = record.todos.filter((t) => Boolean(t.done));
+
+      const urgentActive = activeTodos.filter(
+        (t) => PRIORITY_META[normalizePriority(t.priority)].group === "urgent"
+      );
+      const normalActive = activeTodos.filter(
+        (t) => PRIORITY_META[normalizePriority(t.priority)].group === "normal"
+      );
+
+      if (!urgentActive.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-tip";
+        empty.textContent = "暂无紧急或较急待办 ✨";
+        urgentTodoList.appendChild(empty);
+      } else {
+        urgentActive.forEach((item) => {
+          urgentTodoList.appendChild(createTodoElement(dateStr, item));
+        });
+      }
+
+      if (!normalActive.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-tip";
+        empty.textContent = "暂无不急或日常待办 ☕";
+        normalTodoList.appendChild(empty);
+      } else {
+        normalActive.forEach((item) => {
+          normalTodoList.appendChild(createTodoElement(dateStr, item));
+        });
+      }
+
+      if (!doneTodos.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-tip";
+        empty.textContent = "还没有打钩完成的任务，完成一项就会出现在这里 🎉";
+        doneTodoList.appendChild(empty);
+      } else {
+        doneTodos.forEach((item) => {
+          doneTodoList.appendChild(createTodoElement(dateStr, item));
+        });
+      }
+
+      urgentColCount.textContent = `${urgentActive.length} 项`;
+      normalColCount.textContent = `${normalActive.length} 项`;
+      doneColCount.textContent = `${doneTodos.length} 项`;
+
+      const total = record.todos.length;
+      const doneCount = doneTodos.length;
+      statsText.textContent = `📊 总完成：${doneCount} / ${total}`;
+      updateEncouragementText(doneCount, total);
+    }
+
+    function triggerFriendlyReminder(priorityKey, isTest = false) {
+      const todayStr = formatDate(new Date());
+      const todayRecord = getDayRecord(todayStr);
+      const pendingOfType = todayRecord.todos.filter(
+        (t) => !t.done && normalizePriority(t.priority) === priorityKey
+      );
+
+      const meta = PRIORITY_META[priorityKey];
+      const taskPreview = pendingOfType.length
+        ? `（待完成：${pendingOfType.map((t) => t.text).join("、")}）`
+        : "（今天这一类暂时没有未完成项，也别忘了照顾好自己哦～）";
+
+      reminderTitle.textContent = `${meta.label} 每日贴心提醒${isTest ? "（预览）" : ""}`;
+      reminderMsg.textContent = `${meta.warmTip} ${taskPreview}`;
+      reminderBanner.classList.add("show");
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(`${meta.label} 每日任务提醒`, {
+            body: `${meta.warmTip} ${taskPreview}`
+          });
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    function checkScheduledAlarms() {
+      const now = new Date();
+      const todayStr = formatDate(now);
+      const nowHM = formatCurrentHM(now);
+      const alarms = loadAlarms();
+      let changed = false;
+
+      ["urgent", "soon", "normal"].forEach((key) => {
+        const cfg = alarms[key];
+        if (cfg.enabled && cfg.time === nowHM && cfg.lastTriggeredDate !== todayStr) {
+          cfg.lastTriggeredDate = todayStr;
+          changed = true;
+          triggerFriendlyReminder(key, false);
+        }
+      });
+
+      if (changed) {
+        saveAlarms(alarms);
+      }
+    }
+
+    ["urgent", "soon", "normal"].forEach((key) => {
+      alarmControls[key].enabledEl.addEventListener("change", () => {
+        const alarms = loadAlarms();
+        alarms[key].enabled = alarmControls[key].enabledEl.checked;
+        alarms[key].lastTriggeredDate = "";
+        saveAlarms(alarms);
+      });
+
+      alarmControls[key].timeEl.addEventListener("change", () => {
+        const alarms = loadAlarms();
+        alarms[key].time = alarmControls[key].timeEl.value || "09:00";
+        alarms[key].lastTriggeredDate = "";
+        saveAlarms(alarms);
+      });
+    });
+
+    dismissReminderBtn.addEventListener("click", () => {
+      reminderBanner.classList.remove("show");
+    });
+
+    requestPermBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        alert("当前浏览器不支持系统桌面通知，但页面内的贴心提醒横幅仍会正常弹出哦～");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      alert(
+        perm === "granted"
+          ? "已开启系统桌面通知！到点会收到亲切提醒～"
+          : "未开启系统通知权限，仍会在页面顶部弹出亲切提醒横幅。"
+      );
+    });
+
+    testUrgentAlarmBtn.addEventListener("click", () => {
+      triggerFriendlyReminder("urgent", true);
+    });
+
+    todoForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = todoInput.value.trim();
+      if (!text) return;
+
+      const dateStr = datePicker.value;
+      const newTodo = {
+        id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 6),
+        text,
+        priority: normalizePriority(prioritySelect.value),
+        done: false
+      };
+
+      updateDayRecord(dateStr, (day) => ({
+        ...day,
+        todos: [...day.todos, newTodo]
+      }));
+
+      todoInput.value = "";
+      renderMemo();
+    });
+
+    noteArea.addEventListener("input", () => {
+      saveStatus.textContent = "⏳ 保存中...";
+      const dateStr = datePicker.value;
+      updateDayRecord(dateStr, (day) => ({
+        ...day,
+        note: noteArea.value
+      }));
+    });
+
+    datePicker.addEventListener("change", () => {
+      if (!datePicker.value) {
+        datePicker.value = formatDate(new Date());
+      }
+      renderMemo();
+    });
+
+    prevDayBtn.addEventListener("click", () => {
+      datePicker.value = shiftDate(datePicker.value, -1);
+      renderMemo();
+    });
+
+    nextDayBtn.addEventListener("click", () => {
+      datePicker.value = shiftDate(datePicker.value, 1);
+      renderMemo();
+    });
+
+    todayBtn.addEventListener("click", () => {
+      datePicker.value = formatDate(new Date());
+      renderMemo();
+    });
+
+    // 初始化
+    datePicker.value = formatDate(new Date());
+    renderLotteryPools();
+    syncAlarmInputsFromStorage();
+    renderMemo();
+    checkScheduledAlarms();
+    setInterval(checkScheduledAlarms, 20000);
+  </script>
+</body>
+</html>
