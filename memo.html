@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🍽️ 今天吃什么 & 🗓️ 每日备忘录</title>
+
+  <!-- 变成手机 App 用的配置 -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="吃什么" />
+  <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <style>
     :root {
       --bg: #f6f7f9;
@@ -1903,6 +1913,14 @@
     renderMemo();
     checkScheduledAlarms();
     setInterval(checkScheduledAlarms, 20000);
+  </script>
+<script>
+    // 注册 Service Worker：让页面可以装到手机桌面、断网也能打开
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
